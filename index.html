@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woordkleurder in blokjes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, praktisch klasmateriaal voor collega's
+   IDEA: de klankkaart met gekleurde letterblokjes op een tafel
+   PICTURE: het gekleurde resultaat zelf, groot, als werkblad
+   COLOUR and TYPE: wit blad, de vier klankkleuren als accent; Andika
+   LAYOUT: tekst + instellingen boven, groot werkblad eronder */
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f7,#16191d);--card:light-dark(#fff,#20242a);--ink:light-dark(#1d2126,#eef1f4);--mut:light-dark(#5b636d,#a8b0ba);--line:light-dark(#d9dee4,#363c44);--acc:#1f8fc9;
+--kort:#8CC63F;--lang:#FFF200;--twee:#EF4E3A;--mede:#6DCFF6;--doffe:#F7941D;--drie:#fff;--geen:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Andika,Arial,sans-serif;overflow-x:clip}
+header{padding:22px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;align-items:end;gap:8px 18px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--mut);max-width:60ch}
+.logo{display:flex;gap:4px}
+main{padding:14px max(4vw,16px) 40px;display:grid;gap:16px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);max-width:1400px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:17px;margin:0 0 10px}
+textarea{width:100%;min-height:150px;font:18px/1.5 Andika,Arial,sans-serif;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cat{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px;border:1px solid var(--line);border-radius:999px;cursor:pointer;min-height:40px;font-size:15px;user-select:none}
+.cat input{width:18px;height:18px;accent-color:var(--acc)}
+.sw{width:20px;height:20px;border:1px solid #231f20;border-radius:3px;position:relative;flex:none}
+.sw.drie::after{content:"";position:absolute;left:50%;bottom:-7px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#231f20}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 16px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+label.f b{color:var(--ink);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--acc);height:30px}
+select,input[type=text]{font:16px Andika,Arial,sans-serif;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;min-height:36px}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{font:700 16px Andika,Arial,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:#1d2126;color:#fff;border-color:#1d2126}
+:root[data-theme=dark] button.pri{background:#fff;color:#1d2126}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.pri{background:#fff;color:#1d2126}}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.b:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.msg{font-size:14px;color:var(--mut);min-height:1.4em;margin-top:8px}
+.sheet{grid-column:1/-1;background:#fff;color:#111;border-radius:6px;box-shadow:0 1px 2px #0002,0 8px 30px #0001;padding:clamp(18px,4vw,48px);min-height:340px;overflow-x:auto}
+.sheet h3{font:700 26px Arial,sans-serif;margin:0 0 6px;color:#111}
+.naam{font:16px Arial,sans-serif;margin:0 0 18px;color:#111}
+.hint{grid-column:1/-1;font-size:14px;color:var(--mut);margin:-6px 0 0}
+#out{--fs:30px;--lh:1.9;--wg:1.2;--bd:#231f20;font-family:Arial,Helvetica,sans-serif;font-size:var(--fs)}
+.row{display:flex;flex-wrap:wrap;align-items:flex-start;column-gap:calc(var(--wg) * 1em);row-gap:calc((var(--lh) - 1) * 1.2em);margin-bottom:calc((var(--lh) - 1) * 1.2em);min-height:1.2em}
+.w{display:inline-flex;align-items:flex-start;gap:0;flex-wrap:nowrap}
+.w .b+.b{margin-left:-1px}
+.w .b+.b .c:first-child{border-left-width:1px}
+.b{position:relative;display:inline-flex;cursor:pointer;margin-right:.24em;background:none;border:0;padding:0;font:inherit;color:#111;min-height:0}
+.w .b{margin-right:0}
+.c{width:1em;height:1.2em;display:grid;place-items:center;background:var(--col);border:1.5px solid var(--bd);line-height:1}
+.c+.c{border-left-width:1px}
+.b:not(.end)::after{display:none}
+.b::after{content:"";position:absolute;left:100%;top:.14em;height:.92em;width:.24em;background:var(--tab,var(--col));border:1.5px solid var(--bd);border-left:0}
+.b.ln::before{content:"";position:absolute;left:0;right:0;top:1.3em;height:.26em;border-top:1.5px solid #111;border-bottom:1.5px solid #111;background:linear-gradient(#111,#111) center/100% 1.5px no-repeat}
+.dt .c{position:relative}.dt .c::after{content:"";position:absolute;left:50%;top:1.32em;width:.14em;height:.14em;margin-left:-.07em;border-radius:50%;background:#111}
+.p{display:inline-block;height:1.2em;line-height:1.2em}
+.end+.p{margin-left:.3em}
+.kort{--col:var(--kort)}.lang{--col:var(--lang)}.twee{--col:var(--twee)}.mede{--col:var(--mede)}.doffe{--col:var(--doffe)}.drie{--col:#fff}.geen{--col:#fff}
+.empty{color:#777;font:18px Arial,sans-serif}
+#pop{position:fixed;z-index:9;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 10px 30px #0003;display:none;gap:4px;flex-direction:column;width:210px}
+#pop button{display:flex;align-items:center;gap:10px;justify-content:flex-start;font-weight:400;min-height:40px;border:0;padding:0 8px;width:100%;background:none}
+#pop button:hover{background:var(--bg)}
+#pop .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding-bottom:6px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+#pop .seg button{justify-content:center;font-weight:700;font-size:14px;border:1px solid var(--line);padding:0 4px}
+#pop .seg button[aria-pressed=true]{background:#1d2126;color:#fff;border-color:#1d2126}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+</head>
+<body>
+<header>
+ <div>
+  <div class="logo" aria-hidden="true"></div>
+  <h1>Woordkleurder in blokjes</h1>
+ </div>
+ <p>Typ of plak een tekst. Elke klank krijgt automatisch de kleur van Taal in Blokjes. Klik op een blokje om de kleur zelf aan te passen.</p>
+</header>
+<main>
+ <section class="card">
+  <h2>Tekst</h2>
+  <textarea id="txt" aria-label="Tekst om te kleuren"></textarea>
+  <div class="cats" id="cats"></div>
+ </section>
+ <section class="card">
+  <h2>Instellingen</h2>
+  <div class="grid">
+   <label class="f">Lettergrootte <b id="fsv"></b><input type="range" id="fs" min="16" max="72" step="2"></label>
+   <label class="f">Regelafstand <b id="lhv"></b><input type="range" id="lh" min="1.3" max="3.5" step="0.1"></label>
+   <label class="f">Woordafstand <b id="wgv"></b><input type="range" id="wg" min="0.5" max="3" step="0.1"></label>
+   <label class="f">Omranding vakjes<select id="bd"><option value="#231f20">Zwart</option><option value="#9aa0a6">Grijs</option><option value="#ffffff">Wit</option><option value="transparent">Geen</option></select></label>
+   <label class="f">Blad voor PDF<select id="or"><option value="p">A4 staand</option><option value="l">A4 liggend</option></select></label>
+   <label class="f">Titel bovenaan<input type="text" id="ti" placeholder="bv. Lezen in blokjes"></label>
+   <div>
+    <label class="chk"><input type="checkbox" id="nm"> Naamlijn tonen</label>
+    <label class="chk"><input type="checkbox" id="ol"> Open lettergreep = lange klank (ma-ken)</label>
+   </div>
+  </div>
+  <div class="btns">
+   <button class="pri" id="pdf">Download PDF</button>
+   <button id="rst">Eigen aanpassingen wissen</button>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+ </section>
+ <p class="hint">Voorbeeldtekst om te testen. De kleuring is automatisch; controleer uitzonderingen (bv. samenstellingen of leenwoorden) en klik om te corrigeren.</p>
+ <section class="sheet" aria-label="Werkblad">
+  <h3 id="sti"></h3>
+  <p class="naam" id="snm">Naam: ...................................................</p>
+  <div id="out"></div>
+ </section>
+</main>
+<div id="pop" role="menu"></div>
+<script>
+const K={
+V4:['eeuw','ieuw'],V3:['aai','ooi','oei'],C4:['schr'],C3:['sch'],W2:['uw'],
+L2:['aa','ee','oo','uu'],R2:['ie','oe','eu','ui','ei','ij','ou','au'],C2:['ch','ng','nk'],
+VOW:'aeiouyáàâäéèêëíìîïóòôöúùûü',
+FUNC:{de:1,je:1,me:1,we:1,ze:1,te:1,ge:1,het:1,een:1}
+};
+function seg(w){const out=[];let i=0;
+ while(i<w.length){let m=null,t=null;
+  const tr=(arr,ty)=>{if(m)return;for(const x of arr)if(w.startsWith(x,i)){m=x;t=ty;return}};
+  tr(K.V4,'drie');tr(K.V3,'drie');tr(K.C4,'mede');tr(K.C3,'mede');tr(K.W2,'drie');tr(K.L2,'lang');tr(K.R2,'twee');tr(K.C2,'mede');
+  if(!m){m=w[i];t=K.VOW.includes(m)?'kort':(/[a-zß-ÿ]/.test(m)?'mede':'x')}
+  out.push({s:m,t});i+=m.length}
+ return out}
+const isV=g=>g&&(g.t==='kort'||g.t==='lang'||g.t==='twee'||g.t==='drie');
+function classify(word,openLong=true){
+ const w=word.toLowerCase();const g=seg(w);const cat=g.map(x=>x.t);
+ const vi=[];g.forEach((x,i)=>{if(isV(x))vi.push(i)});const n=vi.length;
+ if(!n)return{g,cat};
+ const D=i=>{cat[i]='doffe'};
+ if(K.FUNC[w]){g.forEach((x,i)=>{if(x.s==='e'||(w==='een'&&x.s==='ee'))D(i)});return{g,cat}}
+ let stem=0;
+ if(n>=2){
+  const li=vi[n-1];
+  if(g[li].s==='e'){const a=g.slice(li+1).map(x=>x.s).join('');
+   if(['','n','l','r','m','ns','ls','rs','ms','nd'].includes(a))D(li)}
+  const tail=i=>i===g.length||(g[i].s==='e'&&cat[i]==='doffe');
+  for(let p=n-1;p>=1;p--){const i=vi[p];
+   if(g[i].s==='i'&&g[i+1]?.s==='g'&&tail(i+2))D(i);
+   if(g[i].s==='ij'&&g[i-1]?.s==='l'&&g[i+1]?.s==='k'&&tail(i+2)&&!/^(on)?gelijk/.test(w))D(i)}
+  const pre=(['b','g'].includes(g[0].s)&&g[1]?.s==='e')||(g[0].s==='v'&&g[1]?.s==='e'&&g[2]?.s==='r');
+  if(pre&&vi[0]===1&&cat[vi[1]]!=='doffe'){D(1);stem=1}
+  for(let p=stem+1;p<=n-2;p++){const i=vi[p];if(g[i].s!=='e'||cat[i]==='doffe')continue;
+   const a=g[i+1],b=g[i+2];
+   const open=a&&a.t==='mede'&&a.s.length===1&&a.s!=='x'&&isV(b);
+   const rln=a&&['r','l','n'].includes(a.s)&&b&&b.t==='mede';
+   if(open||rln)D(i)}
+ }
+ if(openLong)g.forEach((x,i)=>{if(cat[i]!=='kort'||!'aeou'.includes(x.s))return;
+  const a=g[i+1],b=g[i+2];
+  if(!a)cat[i]='lang';
+  else if(a.t==='mede'&&a.s.length===1&&a.s!=='x'&&isV(b))cat[i]='lang'});
+ return{g,cat}}
+{
+const CATS=[['kort','Korte klank','#8CC63F'],['lang','Lange klank','#FFF200'],['twee','Tweetekenklank','#EF4E3A'],['mede','Medeklinker','#6DCFF6'],['doffe','Doffe / stomme e','#F7941D'],['drie','Drie- of viertekenklank','#FFFFFF']];
+const COL=Object.fromEntries(CATS.map(c=>[c[0],c[2]]));COL.geen='#FFFFFF';
+const SAMPLE="De kat zit op de mat.\nMama leest een boek in de tuin.\nWij eten soep met brood.\nDe papegaai zingt mooi.\nIk ga met de fiets naar school.";
+const $=id=>document.getElementById(id);
+const st={text:SAMPLE,fs:30,lh:1.9,wg:1.2,bd:'#231f20',or:'p',ti:'',nm:true,ol:true,on:{kort:1,lang:1,twee:1,mede:1,doffe:1,drie:1}};
+try{Object.assign(st,JSON.parse(localStorage.getItem('wk-blokjes')||'{}'))}catch(e){}
+let over={},overL={},mode='letter';
+const save=()=>{try{localStorage.setItem('wk-blokjes',JSON.stringify(st))}catch(e){}};
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LET=/[A-Za-zÀ-ÖØ-öø-ÿ]+/g;
+
+function parse(text){
+ return text.split('\n').map((line,li)=>line.split(/\s+/).filter(Boolean).map((chunk,ci)=>{
+  const items=[];let last=0,m;LET.lastIndex=0;let bi=0;
+  while((m=LET.exec(chunk))){
+   if(m.index>last)items.push({p:chunk.slice(last,m.index)});
+   const r=classify(m[0],st.ol);let pos=0;
+   r.g.forEach((g,gi)=>{const orig=m[0].substr(pos,g.s.length);pos+=g.s.length;
+    const key=li+'-'+ci+'-'+(bi++);const auto=r.cat[gi]==='x'?'geen':r.cat[gi];
+    const cat=over[key]||(st.on[auto]?auto:'geen');
+    items.push({key,s:orig,cat,cl:cells(orig).map((c,i)=>({c,cat:overL[key+'.'+i]||cat}))})});
+   last=m.index+m[0].length}
+  if(last<chunk.length)items.push({p:chunk.slice(last)});
+  for(let j=items.length-1;j>=0;j--)if(!items[j].p){items[j].end=true;break}
+  return items}));
+}
+const cells=s=>s.toLowerCase()==='ij'?[s[0],s[1]]:[...s];
+const mark=it=>it.cat!=='drie'?'':(['aai','ooi','oei'].includes(it.s.toLowerCase())?' ln':' dt');
+const cv=c=>c==='drie'||c==='geen'?'#fff':'var(--'+c+')';
+function blockHTML(it){const cl=it.cl||cells(it.s).map(c=>({c,cat:it.cat}));
+ return '<button class="b '+it.cat+mark(it)+(it.end?' end':'')+'" data-k="'+it.key+'" aria-label="'+esc(it.s)+'" style="--tab:'+cv(cl[cl.length-1].cat)+'">'+cl.map((x,i)=>'<span class="c '+x.cat+'" data-i="'+i+'">'+esc(x.c)+'</span>').join('')+'</button>'}
+function render(){
+ const rows=parse(st.text);
+ const o=$('out');o.style.setProperty('--fs',st.fs+'px');o.style.setProperty('--lh',st.lh);o.style.setProperty('--bd',st.bd);o.style.setProperty('--wg',st.wg);
+ o.innerHTML=rows.some(r=>r.length)?rows.map(r=>'<div class="row">'+r.map(w=>'<span class="w">'+w.map(it=>it.p?'<span class="p">'+esc(it.p)+'</span>':blockHTML(it)).join('')+'</span>').join('')+'</div>').join(''):'<p class="empty">Typ hierboven een tekst om te kleuren.</p>';
+ $('sti').textContent=st.ti;$('sti').style.display=st.ti?'':'none';$('snm').style.display=st.nm?'':'none';
+ $('fsv').textContent=st.fs+' px';$('lhv').textContent=(+st.lh).toFixed(1);$('wgv').textContent=(+st.wg).toFixed(1);
+}
+// controls
+$('cats').innerHTML=CATS.map(c=>'<label class="cat"><input type="checkbox" data-c="'+c[0]+'"'+(st.on[c[0]]?' checked':'')+'><span class="sw '+c[0]+'" style="background:'+c[2]+'"></span>'+c[1]+'</label>').join('');
+$('cats').addEventListener('change',e=>{const c=e.target.dataset.c;if(c){st.on[c]=e.target.checked?1:0;save();render()}});
+$('txt').value=st.text;$('fs').value=st.fs;$('lh').value=st.lh;$('wg').value=st.wg;$('bd').value=st.bd;$('or').value=st.or;$('ti').value=st.ti;$('nm').checked=st.nm;$('ol').checked=st.ol;
+let tmr;
+$('txt').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(()=>{st.text=$('txt').value;if(Object.keys(over).length||Object.keys(overL).length){over={};overL={};msg('Tekst gewijzigd: je eigen kleuraanpassingen zijn gewist.')}save();render()},200)});
+[['fs','input',v=>+v],['wg','input',v=>+v],['lh','input',v=>+v],['bd','change',v=>v],['or','change',v=>v],['ti','input',v=>v]].forEach(([id,ev,f])=>$(id).addEventListener(ev,()=>{st[id]=f($(id).value);save();render()}));
+['nm','ol'].forEach(id=>$(id).addEventListener('change',()=>{st[id]=$(id).checked;save();render()}));
+$('rst').addEventListener('click',()=>{over={};overL={};render();msg('Alle blokjes hebben weer hun automatische kleur.')});
+function msg(t){$('msg').textContent=t}
+// popup
+const pop=$('pop');let curKey=null;
+pop.innerHTML='<div class="seg"><button data-m="letter">Deze letter</button><button data-m="klank">Hele klank</button></div>'+CATS.concat([['geen','Geen kleur','#FFFFFF'],['auto','Automatisch','']]).map(c=>'<button data-c="'+c[0]+'" role="menuitem">'+(c[2]?'<span class="sw '+c[0]+'" style="background:'+c[2]+'"></span>':'<span class="sw" style="border-style:dashed"></span>')+c[1]+'</button>').join('');
+let curCell=0;const setMode=()=>pop.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===mode));setMode();
+$('out').addEventListener('click',e=>{const b=e.target.closest('.b');if(!b)return;e.stopPropagation();curKey=b.dataset.k;const c=e.target.closest('.c');curCell=c?+c.dataset.i:0;
+ const r=b.getBoundingClientRect();pop.style.display='flex';
+ const ph=pop.offsetHeight,pw=pop.offsetWidth;
+ let top=r.bottom+8;if(top+ph>innerHeight-8)top=Math.max(8,r.top-ph-8);
+ pop.style.top=top+'px';pop.style.left=Math.min(Math.max(8,r.left),innerWidth-pw-8)+'px';pop.querySelector('button').focus()});
+pop.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!curKey)return;
+ if(b.dataset.m){mode=b.dataset.m;setMode();return}
+ const c=b.dataset.c,lk=curKey+'.'+curCell;
+ if(mode==='letter'){if(c==='auto')delete overL[lk];else overL[lk]=c}
+ else{Object.keys(overL).forEach(k=>{if(k.startsWith(curKey+'.'))delete overL[k]});if(c==='auto')delete over[curKey];else over[curKey]=c}
+ pop.style.display='none';render();
+ const nb=$('out').querySelector('[data-k="'+curKey+'"]');if(nb)nb.focus()});
+document.addEventListener('click',e=>{if(!pop.contains(e.target))pop.style.display='none'});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')pop.style.display='none'});
+// PDF
+let dl=null;
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+function hex(h){h=h.replace('#','');return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
+function makePDF(){
+ const {jsPDF}=window.jspdf;const land=st.or==='l';
+ const doc=new jsPDF({orientation:land?'landscape':'portrait',unit:'mm',format:'a4'});
+ const W=land?297:210,H=land?210:297,M=15,k=0.2646*0.9,fs=st.fs;
+ const cw=fs*k,chh=1.2*fs*k,tab=.24*fs*k,gin=tab+3*k,wgap=st.wg*fs*k,pitch=st.lh*chh,lw=1.5*k;
+ const border=st.bd==='transparent'?null:hex(st.bd);
+ let y=M;
+ if(st.ti){doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text(st.ti,M,y+6);y+=12}
+ if(st.nm){doc.setFont('helvetica','normal');doc.setFontSize(12);doc.text('Naam: ...................................................',M,y+4);y+=11}
+ doc.setFont('helvetica','normal');doc.setFontSize(fs*.75*0.9);
+ const itemW=it=>it.p?doc.getTextWidth(it.p)+1:cells(it.s).length*cw+(it.end?gin:0);
+ const chunkW=w=>w.reduce((a,it)=>a+itemW(it),0);
+ const drawBlock=(it,x,y)=>{const cs=cells(it.s);
+  doc.setFillColor(...hex(COL[it.cl[it.cl.length-1].cat]));doc.setLineWidth(lw);if(border)doc.setDrawColor(...border);
+  const ty=y+.14*fs*k,th=.92*fs*k,tx=x+cs.length*cw;
+  if(it.end){doc.rect(tx-lw/2,ty,tab+lw/2,th,'F');
+  if(border){doc.line(tx,ty,tx+tab,ty);doc.line(tx+tab,ty,tx+tab,ty+th);doc.line(tx,ty+th,tx+tab,ty+th)}}
+  cs.forEach((c,i)=>{doc.setFillColor(...hex(COL[it.cl[i].cat]));doc.rect(x+i*cw,y,cw,chh,border?'FD':'F');doc.setTextColor(17,17,17);doc.text(c,x+i*cw+cw/2,y+chh/2,{align:'center',baseline:'middle'})});
+  if(it.cat==='drie'){doc.setFillColor(17,17,17);doc.setDrawColor(17,17,17);
+   if(mark(it)===' ln'){for(let j=0;j<3;j++){const ly=y+chh+(.14+j*.1)*fs*k;doc.line(x,ly,tx,ly)}}
+   else cs.forEach((c,i)=>doc.circle(x+i*cw+cw/2,y+chh+.2*fs*k,.07*fs*k,'F'))}};
+ const rows=parse(st.text);
+ for(const r of rows){
+  let x=M;
+  if(y+chh>H-M){doc.addPage();y=M}
+  for(const w of r){const cw2=chunkW(w);
+   if(x>M&&x+cw2>W-M){x=M;y+=pitch;if(y+chh>H-M){doc.addPage();y=M}}
+   for(const it of w){
+    if(it.p){doc.setTextColor(17,17,17);doc.text(it.p,x,y+chh/2,{baseline:'middle'});x+=doc.getTextWidth(it.p)+1}
+    else{drawBlock(it,x,y);x+=itemW(it)}}
+   x+=wgap}
+  y+=pitch}
+ return doc}
+$('pdf').addEventListener('click',async()=>{
+ if(!window.jspdf){msg('De PDF-maker laadt nog even. Probeer zo opnieuw.');return}
+ let doc;try{doc=makePDF()}catch(e){msg('De PDF kon niet gemaakt worden.');return}
+ const name=(st.ti||'woorden in blokjes').replace(/[^\p{L}\p{N} _.-]/gu,'').trim()+'.pdf';
+ const blob=doc.output('blob');
+ if(dl){try{await dl.save({filename:name,data:blob});msg('PDF opgeslagen.')}catch(e){
+   if(e&&e.code==='declined')msg('Download geannuleerd.');else if(e&&e.code==='host_unavailable')msg('Deze app kan geen bestanden bewaren. Open de pagina in een browser of op een computer.');else msg('Downloaden lukt hier niet. Open de pagina op claude.ai in je browser.')}}
+ else{try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();msg('PDF gedownload.')}catch(e){msg('Downloaden lukt hier niet. Open de pagina op claude.ai in je browser.')}}
+});
+// header logo
+document.querySelector('.logo').innerHTML='<div style="font:22px Arial,sans-serif;--bd:#231f20" class="w">'+classify('klank').g.map((g,i,a)=>blockHTML({key:'logo'+i,s:g.s,cat:classify('klank').cat[i],end:i===a.length-1})).join('')+'</div>';
+document.querySelectorAll('.logo .b').forEach(b=>{b.tabIndex=-1;b.style.cursor='default'});
+render();
+}
+</script>
+</body>
+</html>
