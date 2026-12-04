@@ -64,6 +64,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .p{display:inline-block;height:1.2em;line-height:1.2em}
 .end+.p{margin-left:.3em}
 .kort{--col:var(--kort)}.lang{--col:var(--lang)}.twee{--col:var(--twee)}.mede{--col:var(--mede)}.doffe{--col:var(--doffe)}.drie{--col:#fff}.geen{--col:#fff}
+.lst{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));column-gap:1em;row-gap:calc((var(--lh) - 1) * 1.2em)}
+.lst.kol{grid-auto-flow:column;grid-template-rows:repeat(var(--r),auto)}
+.lst .row{margin:0;flex-wrap:nowrap}
 .empty{color:#777;font:18px Arial,sans-serif}
 #pop{position:fixed;z-index:9;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 10px 30px #0003;display:none;gap:4px;flex-direction:column;width:210px}
 #pop button{display:flex;align-items:center;gap:10px;justify-content:flex-start;font-weight:400;min-height:40px;border:0;padding:0 8px;width:100%;background:none}
@@ -87,11 +90,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
  <section class="card">
   <h2>Tekst</h2>
   <textarea id="txt" aria-label="Tekst om te kleuren"></textarea>
+  <p class="msg" id="mhint" style="margin:4px 0 0"></p>
   <div class="cats" id="cats"></div>
  </section>
  <section class="card">
   <h2>Instellingen</h2>
   <div class="grid">
+   <label class="f">Weergave<select id="mode"><option value="tekst">Lopende tekst</option><option value="lijst">Woordlijst in kolommen</option></select></label>
+   <label class="f onlylist">Kolommen<select id="cols"><option value="2">2 kolommen</option><option value="3">3 kolommen</option><option value="4">4 kolommen</option></select></label>
+   <label class="f onlylist">Volgorde<select id="order"><option value="kol">Van boven naar onder</option><option value="rij">Van links naar rechts</option></select></label>
    <label class="f">Lettergrootte <b id="fsv"></b><input type="range" id="fs" min="16" max="72" step="2"></label>
    <label class="f">Regelafstand <b id="lhv"></b><input type="range" id="lh" min="1.3" max="3.5" step="0.1"></label>
    <label class="f">Woordafstand <b id="wgv"></b><input type="range" id="wg" min="0.5" max="3" step="0.1"></label>
@@ -165,15 +172,17 @@ const CATS=[['kort','Korte klank','#8CC63F'],['lang','Lange klank','#FFF200'],['
 const COL=Object.fromEntries(CATS.map(c=>[c[0],c[2]]));COL.geen='#FFFFFF';
 const SAMPLE="De kat zit op de mat.\nMama leest een boek in de tuin.\nWij eten soep met brood.\nDe papegaai zingt mooi.\nIk ga met de fiets naar school.";
 const $=id=>document.getElementById(id);
-const st={text:SAMPLE,fs:30,lh:1.9,wg:1.2,bd:'#231f20',or:'p',ti:'',nm:true,ol:true,on:{kort:1,lang:1,twee:1,mede:1,doffe:1,drie:1}};
+const st={mode:'tekst',cols:3,order:'kol',text:SAMPLE,fs:30,lh:1.9,wg:1.2,bd:'#231f20',or:'p',ti:'',nm:true,ol:true,on:{kort:1,lang:1,twee:1,mede:1,doffe:1,drie:1}};
 try{Object.assign(st,JSON.parse(localStorage.getItem('wk-blokjes')||'{}'))}catch(e){}
 let over={},overL={},mode='letter';
 const save=()=>{try{localStorage.setItem('wk-blokjes',JSON.stringify(st))}catch(e){}};
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LET=/[A-Za-zÀ-ÖØ-öø-ÿ]+/g;
 
-function parse(text){
- return text.split('\n').map((line,li)=>line.split(/\s+/).filter(Boolean).map((chunk,ci)=>{
+function parse(text){return text.split('\n').map((l,i)=>parseLine(l,i))}
+function listItems(text){return text.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean).map((l,i)=>parseLine(l,i))}
+function parseLine(line,li){
+ return line.split(/\s+/).filter(Boolean).map((chunk,ci)=>{
   const items=[];let last=0,m;LET.lastIndex=0;let bi=0;
   while((m=LET.exec(chunk))){
    if(m.index>last)items.push({p:chunk.slice(last,m.index)});
@@ -185,16 +194,25 @@ function parse(text){
    last=m.index+m[0].length}
   if(last<chunk.length)items.push({p:chunk.slice(last)});
   for(let j=items.length-1;j>=0;j--)if(!items[j].p){items[j].end=true;break}
-  return items}));
+  return items});
 }
 const cells=s=>s.toLowerCase()==='ij'?[s[0],s[1]]:[...s];
 const mark=it=>it.cat!=='drie'?'':(['aai','ooi','oei'].includes(it.s.toLowerCase())?' ln':' dt');
 const cv=c=>c==='drie'||c==='geen'?'#fff':'var(--'+c+')';
 function blockHTML(it){const cl=it.cl||cells(it.s).map(c=>({c,cat:it.cat}));
  return '<button class="b '+it.cat+mark(it)+(it.end?' end':'')+'" data-k="'+it.key+'" aria-label="'+esc(it.s)+'" style="--tab:'+cv(cl[cl.length-1].cat)+'">'+cl.map((x,i)=>'<span class="c '+x.cat+'" data-i="'+i+'">'+esc(x.c)+'</span>').join('')+'</button>'}
+const wordHTML=r=>r.map(w=>'<span class="w">'+w.map(it=>it.p?'<span class="p">'+esc(it.p)+'</span>':blockHTML(it)).join('')+'</span>').join('');
 function render(){
- const rows=parse(st.text);
- const o=$('out');o.style.setProperty('--fs',st.fs+'px');o.style.setProperty('--lh',st.lh);o.style.setProperty('--bd',st.bd);o.style.setProperty('--wg',st.wg);
+ const lijst=st.mode==='lijst';
+ document.querySelectorAll('.onlylist').forEach(e=>e.style.display=lijst?'':'none');
+ $('mhint').textContent=lijst?'Typ één woord per regel, of scheid de woorden met komma\'s.':'Typ of plak een lopende tekst.';
+ const o=$('out');
+ if(lijst){const L=listItems(st.text);const r=Math.ceil(L.length/st.cols)||1;
+  o.style.setProperty('--fs',st.fs+'px');o.style.setProperty('--lh',st.lh);o.style.setProperty('--bd',st.bd);o.style.setProperty('--wg',st.wg);
+  o.innerHTML=L.length?'<div class="lst'+(st.order==='kol'?' kol':'')+'" style="--n:'+st.cols+';--r:'+r+'">'+L.map(x=>'<div class="row">'+wordHTML(x)+'</div>').join('')+'</div>':'<p class="empty">Typ hierboven woorden om een woordlijst te maken.</p>';
+  $('sti').textContent=st.ti;$('sti').style.display=st.ti?'':'none';$('snm').style.display=st.nm?'':'none';
+  $('fsv').textContent=st.fs+' px';$('lhv').textContent=(+st.lh).toFixed(1);$('wgv').textContent=(+st.wg).toFixed(1);return}
+ const rows=parse(st.text);o.style.setProperty('--fs',st.fs+'px');o.style.setProperty('--lh',st.lh);o.style.setProperty('--bd',st.bd);o.style.setProperty('--wg',st.wg);
  o.innerHTML=rows.some(r=>r.length)?rows.map(r=>'<div class="row">'+r.map(w=>'<span class="w">'+w.map(it=>it.p?'<span class="p">'+esc(it.p)+'</span>':blockHTML(it)).join('')+'</span>').join('')+'</div>').join(''):'<p class="empty">Typ hierboven een tekst om te kleuren.</p>';
  $('sti').textContent=st.ti;$('sti').style.display=st.ti?'':'none';$('snm').style.display=st.nm?'':'none';
  $('fsv').textContent=st.fs+' px';$('lhv').textContent=(+st.lh).toFixed(1);$('wgv').textContent=(+st.wg).toFixed(1);
@@ -205,6 +223,7 @@ $('cats').addEventListener('change',e=>{const c=e.target.dataset.c;if(c){st.on[c
 $('txt').value=st.text;$('fs').value=st.fs;$('lh').value=st.lh;$('wg').value=st.wg;$('bd').value=st.bd;$('or').value=st.or;$('ti').value=st.ti;$('nm').checked=st.nm;$('ol').checked=st.ol;
 let tmr;
 $('txt').addEventListener('input',()=>{clearTimeout(tmr);tmr=setTimeout(()=>{st.text=$('txt').value;if(Object.keys(over).length||Object.keys(overL).length){over={};overL={};msg('Tekst gewijzigd: je eigen kleuraanpassingen zijn gewist.')}save();render()},200)});
+['mode','cols','order'].forEach(id=>{$(id).value=st[id];$(id).addEventListener('change',()=>{st[id]=id==='cols'?+$(id).value:$(id).value;if(id==='mode'){over={};overL={}}save();render()})});
 [['fs','input',v=>+v],['wg','input',v=>+v],['lh','input',v=>+v],['bd','change',v=>v],['or','change',v=>v],['ti','input',v=>v]].forEach(([id,ev,f])=>$(id).addEventListener(ev,()=>{st[id]=f($(id).value);save();render()}));
 ['nm','ol'].forEach(id=>$(id).addEventListener('change',()=>{st[id]=$(id).checked;save();render()}));
 $('rst').addEventListener('click',()=>{over={};overL={};render();msg('Alle blokjes hebben weer hun automatische kleur.')});
@@ -252,6 +271,16 @@ function makePDF(){
   if(it.cat==='drie'){doc.setFillColor(17,17,17);doc.setDrawColor(17,17,17);
    if(mark(it)===' ln'){for(let j=0;j<3;j++){const ly=y+chh+(.14+j*.1)*fs*k;doc.line(x,ly,tx,ly)}}
    else cs.forEach((c,i)=>doc.circle(x+i*cw+cw/2,y+chh+.2*fs*k,.07*fs*k,'F'))}};
+ const drawW=(w,x,y)=>{for(const it of w){if(it.p){doc.setTextColor(17,17,17);doc.text(it.p,x,y+chh/2,{baseline:'middle'});x+=doc.getTextWidth(it.p)+1}else{drawBlock(it,x,y);x+=itemW(it)}}return x};
+ if(st.mode==='lijst'){
+  const L=listItems(st.text),n=st.cols,colW=(W-2*M)/n;let idx=0,page=0;const top=y;
+  while(idx<L.length){
+   const t0=page?M:top;const rowsP=Math.max(1,Math.floor((H-M-t0-chh)/pitch)+1);const cap=rowsP*n;
+   const part=L.slice(idx,idx+cap);const ru=st.order==='kol'?Math.ceil(part.length/n):rowsP;
+   part.forEach((r,i)=>{const c=st.order==='kol'?Math.floor(i/ru):i%n,rw=st.order==='kol'?i%ru:Math.floor(i/n);
+    let x=M+c*colW;const yy=t0+rw*pitch;for(const w of r){x=drawW(w,x,yy)+wgap}});
+   idx+=cap;page++;if(idx<L.length)doc.addPage()}
+  return doc}
  const rows=parse(st.text);
  for(const r of rows){
   let x=M;
